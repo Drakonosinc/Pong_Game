@@ -12,9 +12,9 @@ from pyforgeai import (
     genetic_algorithm,
     get_weights_np as _get_weights_np,
     initialize_population,
-    load_genetic_model,
+    load_model,
     mutate,
-    save_genetic_model,
+    save_model,
     select_parents,
     set_weights_np as _set_weights_np,
 )
@@ -97,15 +97,15 @@ class TestGeneticAlgorithm(unittest.TestCase):
     def test_save_and_load_genetic_model(self):
         model = SimpleNN_Pytorch(self.input_size, self.output_size, self.hidden_sizes)
         with tempfile.TemporaryDirectory() as temp_dir:
-            path = os.path.join(temp_dir, "best_model.pth")
-            save_genetic_model(model, optimizer=None, path=path)
+            path = os.path.join(temp_dir, "best_model.pyforge")
+            save_model(model, path=path)
             self.assertTrue(os.path.exists(path))
 
-            loaded = load_genetic_model(
+            loaded = load_model(
                 path,
-                "Pytorch",
-                self.input_size,
-                self.output_size,
+                backend="Pytorch",
+                input_size=self.input_size,
+                output_size=self.output_size,
                 hidden_sizes=self.hidden_sizes,
             )
             self.assertIsNotNone(loaded)

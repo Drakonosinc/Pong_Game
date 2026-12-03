@@ -1,6 +1,6 @@
 import pygame
 from pyforgeui import *
-from pyforgeai import AILoader
+from Loaders.AI_Loader import AILoader
 from Interface.Menus.Base_Menu import BaseMenu 
 from Events.GameEvents import QuitEvent
 class Interface(BaseMenu):
@@ -91,6 +91,14 @@ class Interface(BaseMenu):
         if self.game: self.game.apply_loaded_ai_result(result)
         return result.model
     def events_buttons(self, event):
+        game = self.__dict__.get("game")
+        state_manager = getattr(game, "state_manager", None) if game is not None else None
+        stack = getattr(state_manager, "stack", None) if state_manager is not None else None
+        if stack:
+            current_state = stack[-1]
+            menu = getattr(current_state, "menu", None)
+            if menu is not None and hasattr(menu, "handle_event"):
+                return menu.handle_event(event)
         if hasattr(self, 'decrease_score_button'): self.decrease_score_button.reactivate_pressed(event)
         if hasattr(self, 'increase_score_button'): self.increase_score_button.reactivate_pressed(event)
         if hasattr(self, 'input_player1'): self.input_player1.change_text(event)
@@ -98,4 +106,5 @@ class Interface(BaseMenu):
         if hasattr(self, 'scroll'): self.scroll.events(event)
         if hasattr(self, 'box_type_training'): self.box_type_training.events(event)
         if hasattr(self, 'box_type_model'): self.box_type_model.events(event)
+        return False
     def event_quit(self): self.context.event_manager.post(QuitEvent())

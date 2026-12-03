@@ -1,4 +1,5 @@
 import unittest
+import warnings
 from unittest.mock import MagicMock
 import pygame
 from pygame.locals import *
@@ -55,9 +56,9 @@ class TestUIElements(unittest.TestCase):
         combo = self.factory.create_ComboBox({
             "text": "Select",
             "position": (400, 50),
-            "options": ["Opt1", "Opt2"],
             "type_dropdown": "down",
         })
+        combo.charge_elements({"Opt1": lambda: None, "Opt2": lambda: None})
         self.assertIsInstance(combo, ComboBoxDown)
 
     def test_text_draw(self):
@@ -175,6 +176,72 @@ class TestUIElements(unittest.TestCase):
         self.assertIsNotNone(model.layer_activations)
         self.assertEqual([len(layer) for layer in model.layer_activations], [6, 6, 6, 6, 6, 2])
         game.visuals_items.draw()
+
+    def test_event_driven_menu_click_emits_no_pyforgeui_warnings(self):
+        from src.Infrastructure.Container import Container
+        from src.Interface.Menus.Main_Menu import MainMenu
+
+        container = Container()
+        game = container.create_app()
+        menu = MainMenu(game.ui)
+        menu.setup_buttons()
+        play_btn = menu.buttons["play"]
+        pos = (play_btn.rect.centerx, play_btn.rect.centery)
+
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            menu.handle_event(pygame.event.Event(MOUSEBUTTONDOWN, button=1, pos=pos))
+            menu.handle_event(pygame.event.Event(MOUSEBUTTONUP, button=1, pos=pos))
+            menu.render()
+
+        pyforgeui_warnings = [
+            w for w in caught
+            if "pyforgeui" in (w.filename or "").lower()
+            and issubclass(w.category, (UserWarning, DeprecationWarning))
+        ]
+        self.assertEqual(pyforgeui_warnings, [])
+
+    def test_draw_model_data_renders_without_fc1_and_dynamic_frame_centering(self):
+        from unittest.mock import patch
+        from pyforgeai import build_model
+        from src.Infrastructure.Container import Container
+
+        container = Container()
+        game = container.create_app()
+        game.mode_game["Training AI"] = True
+        game.game_logic.init_entities()
+        model = build_model("Pytorch", input_size=6, output_size=2, hidden_sizes=[6, 6])
+        self.assertFalse(hasattr(model, "fc1"))
+        game.model = model
+        game.ai_handler.set_runtime_model(model)
+        game.game_logic.update()
+
+        with patch.object(game.visuals_items, "_blit_hud_text", wraps=game.visuals_items._blit_hud_text) as spy_blit:
+            game.visuals_items.draw_model_data(game.window_manager.canvas)
+            rendered_texts = [call.args[2] for call in spy_blit.call_args_list]
+        self.assertTrue(any(t.startswith("Model Weights:") for t in rendered_texts))
+
+        # Simulate oversized PyForgeFX 1.2.0 thruster frames (e.g., 348x498)
+        oversized_frame = pygame.Surface((348, 498), pygame.SRCALPHA)
+        game.asset_manager.p1_animator = MagicMock()
+        game.asset_manager.p1_animator.current_state = "idle"
+        game.asset_manager.p1_animator.update.return_value = oversized_frame
+        game.asset_manager.p2_animator = MagicMock()
+        game.asset_manager.p2_animator.current_state = "idle"
+        game.asset_manager.p2_animator.update.return_value = oversized_frame
+
+        mock_screen = MagicMock()
+        dto = game.visuals_items.current_state_dto
+        expected_p1_dx = (348 - game.asset_manager.spacecraft.get_width()) // 2
+        expected_p1_dy = (498 - game.asset_manager.spacecraft.get_height()) // 2
+        expected_p2_dx = (348 - game.asset_manager.spacecraft2.get_width()) // 2
+        expected_p2_dy = (498 - game.asset_manager.spacecraft2.get_height()) // 2
+        with patch.object(game.visuals_items.ball_trail, "update_and_draw"):
+            game.visuals_items.images_elements(mock_screen, dt=1.0 / 60.0, offset=(0, 0))
+
+        blit_positions = [call.args[1] for call in mock_screen.blit.call_args_list]
+        self.assertIn((-77 - expected_p1_dx, dto.p1_y - 140 - expected_p1_dy), blit_positions)
+        self.assertIn((578 - expected_p2_dx, dto.p2_y - 140 - expected_p2_dy), blit_positions)
 
 
 if __name__ == "__main__":

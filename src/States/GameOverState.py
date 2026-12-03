@@ -19,4 +19,4 @@ class GameOverState(State):
         self.game.visuals_items.draw()
         self.menu.render()
     def handle_event(self, event):
-        if self.game.main == GameState.GAME_OVER: self.game.events_buttons(event)
+        if self.game.main == GameState.GAME_OVER: self.menu.handle_event(event)

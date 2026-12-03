@@ -20,4 +20,4 @@ class OptionsState(State):
         self.game.visuals_items.draw()
         self.menu.render()
     def handle_event(self, event):
-        if self.game.main == GameState.OPTIONS: self.game.events_buttons(event)
+        if self.game.main == GameState.OPTIONS: self.menu.handle_event(event)

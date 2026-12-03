@@ -17,7 +17,13 @@ class GameMode(BaseMenu):
         self.config_qlearning_buttons = {}
         self.training_genetic_elements = {}
         self.training_qlearning_elements = {}
-        self._font_modegame = pygame.font.Font(os.path.join(self.interface.font_path, "8bitOperatorPlusSC-Bold.ttf"), 22)
+        font_dir = getattr(self.interface, "font_path", None)
+        font_ttf = os.path.join(font_dir, "8bitOperatorPlusSC-Bold.ttf") if isinstance(font_dir, (str, os.PathLike)) else ""
+        self._font_modegame = (
+            pygame.font.Font(font_ttf, 22)
+            if font_ttf and os.path.exists(font_ttf)
+            else pygame.font.Font(None, 22)
+        )
 
     def setup_buttons(self):
         self._setup_navigation_buttons()
@@ -564,6 +570,37 @@ class GameMode(BaseMenu):
                 self.buttons["box_type_training"].draw()
         elif self.interface.mode_game["Player"] or self.interface.mode_game["AI"]:
             self._execute_game_config_buttons()
+
+    def get_interactive_widgets(self) -> list:
+        widgets = [
+            self.buttons.get("back"),
+            self.buttons.get("continue"),
+            self.buttons.get("training_ai"),
+            self.buttons.get("player"),
+            self.buttons.get("ai"),
+            self.buttons.get("decrease_score"),
+            self.buttons.get("increase_score"),
+            self.inputs.get("player1"),
+            self.inputs.get("player2"),
+        ]
+        if self.interface.mode_game.get("Training AI"):
+            widgets.extend([
+                self.buttons.get("save_model"),
+                self.buttons.get("config_model_ai"),
+                self.buttons.get("box_type_training"),
+                self.buttons.get("box_type_model"),
+                self.config_buttons.get("scroll"),
+            ])
+            if self.interface.config.config_AI["type_training"].get("Genetic"):
+                widgets.extend(self.config_genetic_buttons.values())
+            elif self.interface.config.config_AI["type_training"].get("Q-learning"):
+                widgets.extend(self.config_qlearning_buttons.values())
+        elif self.interface.mode_game.get("Player") or self.interface.mode_game.get("AI"):
+            widgets.extend([
+                self.config_buttons.get("increase_balls"),
+                self.config_buttons.get("decrease_balls"),
+            ])
+        return [w for w in widgets if w is not None]
 
     def _execute_training_genetic_buttons(self):
         for button in self.config_genetic_buttons.values():

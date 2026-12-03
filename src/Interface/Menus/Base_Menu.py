@@ -18,6 +18,52 @@ class BaseMenu:
         for button in args:
             button.draw()
 
+    def get_interactive_widgets(self) -> list:
+        if hasattr(self, "buttons") and isinstance(self.buttons, dict):
+            return list(self.buttons.values())
+        return []
+
+    def handle_event(self, event) -> bool:
+        widgets = [
+            w for w in self.get_interactive_widgets()
+            if w is not None and getattr(w, "visible", True)
+        ]
+        open_combos = [w for w in widgets if getattr(w, "is_dropdown_open", False)]
+        closed_combos = [
+            w for w in widgets
+            if hasattr(w, "is_dropdown_open") and not getattr(w, "is_dropdown_open", False)
+        ]
+        scrolls = [w for w in widgets if hasattr(w, "scroll_elements")]
+        inputs = [w for w in widgets if hasattr(w, "change_text")]
+        handled_ids = {id(w) for w in (*open_combos, *closed_combos, *scrolls, *inputs)}
+        others = [w for w in widgets if id(w) not in handled_ids and hasattr(w, "events")]
+
+        for w in open_combos:
+            if w.events(event):
+                return True
+        for w in closed_combos:
+            if w.events(event):
+                return True
+        for w in scrolls:
+            if w.events(event) and event.type in (pygame.MOUSEWHEEL, pygame.MOUSEBUTTONDOWN):
+                return True
+
+        input_handled_click = False
+        for w in inputs:
+            res = w.events(event)
+            if event.type == pygame.MOUSEBUTTONDOWN:
+                if res:
+                    input_handled_click = True
+            elif res:
+                return True
+        if input_handled_click:
+            return True
+
+        for w in others:
+            if w.events(event):
+                return True
+        return False
+
     def draw_retro_backdrop(self, show_grid: bool = True, show_particles: bool = True):
         if self.interface and hasattr(self.interface, "backdrop"):
             self.interface.backdrop.draw_background(self.screen, show_grid=show_grid, show_particles=show_particles)

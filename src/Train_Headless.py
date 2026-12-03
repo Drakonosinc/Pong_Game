@@ -1,3 +1,4 @@
+import os
 import sys
 from pathlib import Path
 SRC_ROOT = Path(__file__).resolve().parent
@@ -32,7 +33,10 @@ class HeadlessEnvironment:
             self.audio_service, 
             self.event_manager)
         self.ai_handler = AIHandler(self)
-        self.model_path = self.config.config_AI.get("model_path", "model.pth")
+        self.model_path = self.config.config_AI.get(
+            "model_path",
+            os.path.join(self.config.base_dir, "AI", "best_model.pyforge"),
+        )
         self.model = None
         self.generation = 0
         self.exit = False

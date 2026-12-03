@@ -4,7 +4,6 @@ from pyforgeai import (
     MockAdapter,
     PyTorchAdapter,
     TensorFlowAdapter,
-    get_active_qlearning_trainer,
     wrap_model,
 )
 from src.Events.GameEvents import GameStateChangedEvent, ActionDecidedEvent
@@ -34,7 +33,7 @@ class AIHandler:
         current_model = self.model_adapter.get_internal_model() if self.model_adapter else None
         if current_model is model:
             return
-        self.model_adapter = wrap_model(model, output_size=2)
+        self.model_adapter = wrap_model(model)
 
     def get_state(self):
         game_logic = getattr(self.game, "game_logic", None)
@@ -53,7 +52,7 @@ class AIHandler:
         if (
             self.game.mode_game.get("Training AI", False)
             and self.game.config.config_AI["type_training"].get("Q-learning", False)
-            and get_active_qlearning_trainer(self.game) is not None
+            and getattr(self.game, "qlearning_trainer", None) is not None
         ):
             self._qlearning_actions(state_array, event.reward, event.p1_score, event.p2_score)
         else:
@@ -63,7 +62,7 @@ class AIHandler:
             self.game.event_manager.post(ActionDecidedEvent(action))
 
     def _qlearning_actions(self, current_state, current_reward, p1_score, p2_score):
-        trainer = get_active_qlearning_trainer(self.game)
+        trainer = getattr(self.game, "qlearning_trainer", None)
         if trainer is None:
             return
         if self.prev_state is not None and self.prev_action is not None:
@@ -83,5 +82,6 @@ class AIHandler:
         self.prev_reward = 0
 
     def manual_save_model(self):
-        if self.model_adapter:
-            self.model_adapter.save(self.game.model_path)
+        model_path = getattr(self.game, "model_path", None)
+        if self.model_adapter and model_path:
+            self.model_adapter.save(model_path)

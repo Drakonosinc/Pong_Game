@@ -1,11 +1,15 @@
-import torch
+import os
 from pyforgeai import (
     ITrainer,
     genetic_algorithm,
     q_learning_algorithm,
-    save_genetic_model,
-    save_qlearning_model,
+    save_model,
 )
+
+
+def _resolve_model_path(game) -> str:
+    default_path = os.path.join(game.config.base_dir, "AI", "best_model.pyforge")
+    return getattr(game, "model_path", None) or default_path
 
 
 class GeneticTrainer(ITrainer):
@@ -37,10 +41,7 @@ class GeneticTrainer(ITrainer):
             on_best_fn=lambda m: setattr(game, "model", m),
         )
         if cfg["model_save"] and best_model is not None:
-            if type_model_str == "Pytorch":
-                save_genetic_model(best_model, torch.optim.Adam(best_model.parameters(), lr=0.001), game.model_path)
-            else:
-                save_genetic_model(best_model, optimizer=None, path=game.model_path)
+            save_model(best_model, _resolve_model_path(game))
         return best_model
 
 
@@ -75,6 +76,9 @@ class QLearningTrainer(ITrainer):
                 epsilon_start=q_cfg["epsilon_start"],
                 epsilon_end=q_cfg["epsilon_end"],
                 epsilon_decay=q_cfg["epsilon_decay"],
+                memory_size=q_cfg.get("memory_size", 10000),
+                batch_size=q_cfg.get("batch_size", 32),
+                target_update=q_cfg.get("target_update", 100),
                 hidden_sizes=arch,
                 stop_fn=lambda: bool(getattr(game, "exit", False)),
             )
@@ -85,5 +89,5 @@ class QLearningTrainer(ITrainer):
 
         game.model = best_model
         if cfg["model_save"] and best_model is not None:
-            save_qlearning_model(best_model, torch.optim.Adam(best_model.parameters(), lr=0.001), game.model_path)
+            save_model(best_model, _resolve_model_path(game))
         return best_model

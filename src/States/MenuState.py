@@ -17,4 +17,4 @@ class MenuState(State):
         elif ui_main == GameState.OPTIONS: self.game.state_manager.change_state(GameState.OPTIONS)
     def draw(self, surface): self.menu.render()
     def handle_event(self, event): 
-        if self.game.main == GameState.MENU: self.game.events_buttons(event)
+        if self.game.main == GameState.MENU: self.menu.handle_event(event)

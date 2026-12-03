@@ -1,3 +1,4 @@
+import os
 import queue
 import threading
 import pygame
@@ -18,6 +19,7 @@ class Space_pong_game:
         self.config_loader = Config()
         self.config_loader.load_config()
         self.config = self.config_loader
+        self.model_path = os.path.join(self.config.base_dir, "AI", "best_model.pyforge")
         self.WIDTH = self.config.config_visuals["WIDTH"]
         self.HEIGHT = self.config.config_visuals["HEIGHT"]
         self.window_manager = WindowManager("Space Pong AI", self.WIDTH, self.HEIGHT)

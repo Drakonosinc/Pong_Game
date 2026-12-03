@@ -10,8 +10,8 @@ from pyforgeai import (
     DQNAgent,
     QLearningTrainer,
     ReplayMemory,
-    load_qlearning_model,
-    save_qlearning_model,
+    load_model,
+    save_model,
 )
 
 
@@ -40,6 +40,7 @@ class TestQLearning(unittest.TestCase):
             state_size=6,
             action_size=2,
             epsilon_start=0.0,  # Pure exploitation for deterministic test
+            epsilon_end=0.0,
             hidden_sizes=[8, 8],
         )
         dummy_state = np.array([1.0, 2.0, 3.0, 4.0, 5.0, 6.0], dtype=np.float32)
@@ -59,6 +60,7 @@ class TestQLearning(unittest.TestCase):
             batch_size=4,
             memory_size=100,
             hidden_sizes=[8],
+            epsilon_decay_mode="step",
         )
 
         # Not enough transitions yet
@@ -77,6 +79,17 @@ class TestQLearning(unittest.TestCase):
         self.assertEqual(agent.steps_done, 1)
         self.assertLess(agent.epsilon, initial_eps)
 
+        # Default epsilon_decay_mode="episode" decays on decay_epsilon()
+        ep_agent = DQNAgent(
+            type_model="Pytorch",
+            state_size=6,
+            action_size=2,
+            hidden_sizes=[8],
+        )
+        ep_initial = ep_agent.epsilon
+        ep_agent.decay_epsilon()
+        self.assertLess(ep_agent.epsilon, ep_initial)
+
     def test_qlearning_trainer_lifecycle(self):
         trainer = QLearningTrainer(
             type_model="Pytorch",
@@ -94,7 +107,7 @@ class TestQLearning(unittest.TestCase):
             action=action,
             reward=1.0,
             next_state=np.zeros(6),
-            done=False,
+            terminated=False,
         )
 
         # Episode 1 complete (best reward updated)
@@ -120,13 +133,13 @@ class TestQLearning(unittest.TestCase):
         model = agent.policy_net
 
         with tempfile.TemporaryDirectory() as temp_dir:
-            path = os.path.join(temp_dir, "q_model.pth")
-            save_qlearning_model(model, agent.optimizer, path)
+            path = os.path.join(temp_dir, "q_model.pyforge")
+            save_model(model, path)
             self.assertTrue(os.path.exists(path))
 
-            loaded = load_qlearning_model(
+            loaded = load_model(
                 path,
-                model_or_type_model="Pytorch",
+                backend="Pytorch",
                 input_size=6,
                 output_size=2,
                 hidden_sizes=[8, 8],

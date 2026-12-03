@@ -1,4 +1,5 @@
 import pygame
+from pyforgeai import get_weights_np
 from pyforgeui import RetroVisualFX
 from pyforgefx import (
     ParticleEmitter,
@@ -31,9 +32,11 @@ class Visuals_items:
         self.shockwaves = ShockwaveManager()
         self.ball_trail = TrailRenderer(
             max_points=14,
-            start_radius=11.0,
+            start_radius=9.5,
             color=(56, 189, 248),
             tail_color=(168, 85, 247),
+            lifetime=0.32,
+            additive=True,
         )
         self.screen_shake = ScreenShake()
 
@@ -95,7 +98,7 @@ class Visuals_items:
 
         # Update & draw motion trail behind the ball
         self.ball_trail.push(dto.ball_x + 20, dto.ball_y + 20)
-        self.ball_trail.draw(screen, offset=offset)
+        self.ball_trail.update_and_draw(screen, dt, offset=offset)
 
         # Update & draw animated spacecraft 1 & 2 via PyForgeFX Animator
         if hasattr(self.assets, "p1_animator") and hasattr(self.assets, "p2_animator"):
@@ -106,8 +109,12 @@ class Visuals_items:
 
             p1_frame = self.assets.p1_animator.update(dt)
             p2_frame = self.assets.p2_animator.update(dt)
-            screen.blit(p1_frame, (-77 - 6 + ox, dto.p1_y - 140 - 6 + oy))
-            screen.blit(p2_frame, (578 - 6 + ox, dto.p1_y if False else dto.p2_y - 140 - 6 + oy))
+            p1_dx = (p1_frame.get_width() - self.assets.spacecraft.get_width()) // 2
+            p1_dy = (p1_frame.get_height() - self.assets.spacecraft.get_height()) // 2
+            p2_dx = (p2_frame.get_width() - self.assets.spacecraft2.get_width()) // 2
+            p2_dy = (p2_frame.get_height() - self.assets.spacecraft2.get_height()) // 2
+            screen.blit(p1_frame, (-77 - p1_dx + ox, dto.p1_y - 140 - p1_dy + oy))
+            screen.blit(p2_frame, (578 - p2_dx + ox, dto.p2_y - 140 - p2_dy + oy))
         else:
             screen.blit(self.assets.spacecraft, (-77 + ox, dto.p1_y - 140 + oy))
             screen.blit(self.assets.spacecraft2, (578 + ox, dto.p2_y - 140 + oy))
@@ -223,12 +230,24 @@ class Visuals_items:
         if raw_model is not None:
             try:
                 weights_preview = None
-                if hasattr(raw_model, "fc1"):
-                    layer = raw_model.fc1
+                hidden_layers = getattr(raw_model, "hidden_layers", None)
+                if hidden_layers:
+                    layer = hidden_layers[0]
+                elif hasattr(raw_model, "output_layer"):
+                    layer = raw_model.output_layer
+                else:
+                    layer = getattr(raw_model, "fc1", None)
+
+                if layer is not None:
                     if hasattr(layer, "weight"):
                         weights_preview = layer.weight.detach().cpu().numpy().flatten()[:5]
                     elif hasattr(layer, "kernel"):
                         weights_preview = layer.kernel.numpy().flatten()[:5]
+                if weights_preview is None:
+                    weights_list = get_weights_np(raw_model)
+                    if weights_list:
+                        weights_preview = weights_list[0].flatten()[:5]
+
                 if weights_preview is not None:
                     self._blit_hud_text(
                         screen,

@@ -18,4 +18,4 @@ class VisualsState(State):
         self.game.visuals_items.draw()
         self.menu.render()
     def handle_event(self, event):
-        if self.game.main == GameState.VISUALS:  self.game.events_buttons(event)
+        if self.game.main == GameState.VISUALS: self.menu.handle_event(event)

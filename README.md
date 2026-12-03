@@ -16,15 +16,15 @@
 
 - **Three Interactive Game Modes**:
   - **One Vs One (`Player`)**: Local multiplayer with customizable keybindings, ball count, paddle speeds, and win conditions.
-  - **One Vs AI (`AI`)**: Challenge a trained neural network loaded asynchronously in the background via `AILoader`.
+  - **One Vs AI (`AI`)**: Challenge a trained neural network loaded asynchronously in the background via `Loaders/AI_Loader.py` (`AILoader` + `pyforgeai.load_model`).
   - **Training AI (`Training AI`)**: Train an AI agent live on screen with adjustable simulation speed, or run mathematical generations without frame limits using `Train_Headless.py`.
-- **Powered by `PyForgeAI` (`pyforgeai-engine`)**:
+- **Powered by `PyForgeAI` 2.0 (`pyforgeai-engine>=2.0.0`)**:
   - **Training Strategies**: Switch between **Genetic Algorithms** (population size, generations, trials per genome) and **Deep Q-Learning / DQN** (episodes, learning rate $\alpha$, discount factor $\gamma$, $\epsilon$-greedy decay).
-  - **Multi-Backend Neural Networks**: Supports both **PyTorch** and **TensorFlow** backends with customizable hidden layers and neurons per layer directly from the in-game AI menu.
+  - **Multi-Backend Neural Networks**: Supports both **PyTorch** and **TensorFlow** backends with customizable hidden layers and neurons per layer directly from the in-game AI menu, saved in the unified pickle-free `.pyforge` format (`AI/best_model.pyforge`, with legacy `.pth` fallback).
   - **Real-Time Neural HUD**: Live on-screen rendering of normalized hidden-layer neuron activations and synaptic weight previews during AI matches and training.
-- **Powered by `PyForgeUI` (`pyforgeui`)**:
-  - Multi-screen interface (`Main Menu`, `Game Mode`, `AI Configuration`, `Options`, `Visuals Customizer`, `Keybindings`, `Pause`, and `Game Over`) built with `ElementsFactory` widgets (`TextButton`, `PolygonButton`, `InputText`, `ScrollBar`, `ComboBox`).
-- **Powered by `PyForgeFX` (`pyforgefx`)**:
+- **Powered by `PyForgeUI` 1.2 (`pyforgeui>=1.2.0`)**:
+  - Multi-screen interface (`Main Menu`, `Game Mode`, `AI Configuration`, `Options`, `Visuals Customizer`, `Keybindings`, `Pause`, and `Game Over`) built with `ElementsFactory` widgets (`TextButton`, `PolygonButton`, `InputText`, `ScrollBar`, `ComboBox`) and the unified `events(event)` input pipeline.
+- **Powered by `PyForgeFX` 1.2 (`pyforgefx>=1.2.0`)**:
   - **Multi-Frame SpriteSheet Animations**: State-driven spacecraft animations (`idle`, `thrust` engine flames on movement, and `hit` energy shield flash on impact) plus continuous 12-frame planetary/meteorite spin strips in `images/spritesheets/`.
   - **Real-Time Arcade VFX**: Alpha-fading motion trails behind every ball (`TrailRenderer`), spark and explosion bursts (`ParticleEmitter`), expanding energy rings (`ShockwaveManager`), multi-layer deep-space starfield (`StarfieldParallax`), and impact camera trauma (`ScreenShake`).
 - **Event-Driven Clean Architecture**:
@@ -110,7 +110,7 @@ python run_tests.py
 
 ```text
 Pong_Game/
-├── AI/                     # Saved neural network checkpoints (best_model.pth)
+├── AI/                     # Saved neural network checkpoints (best_model.pyforge / legacy best_model.pth)
 ├── Config/                 # Persistent JSON settings (ai_config, keybindings, settings, visuals)
 ├── Fonts/                  # Retro arcade typography
 ├── images/                 # Spacecraft, planet, and space background sprites
